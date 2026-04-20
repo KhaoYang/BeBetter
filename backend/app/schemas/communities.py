@@ -19,11 +19,6 @@ class CommunityOut(BaseModel):
 class MemberOut(BaseModel):
     user_id: str
     username: str
-    role: str
-
-
-class RoleUpdate(BaseModel):
-    role: str
 
 
 class GoalCreate(BaseModel):
@@ -52,11 +47,5 @@ class SubmissionOut(BaseModel):
     goal_id: str
     proof_url: str
     status: str
-    created_at: str
-
-
-class MessageOut(BaseModel):
-    id: str
-    user_id: str
-    content: str
+    approvals_count: int
     created_at: str

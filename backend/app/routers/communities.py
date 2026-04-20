@@ -6,8 +6,6 @@ from app.schemas.communities import (
     GoalCreate,
     GoalOut,
     MemberOut,
-    MessageOut,
-    RoleUpdate,
     SubmissionCreate,
     SubmissionOut,
 )
@@ -52,14 +50,9 @@ def leave_community(community_id: str):
 @router.get("/{community_id}/members", response_model=list[MemberOut])
 def list_members(community_id: str):
     return [
-        MemberOut(user_id="user-1", username="johndoe", role="owner"),
-        MemberOut(user_id="user-2", username="janedoe", role="member"),
+        MemberOut(user_id="user-1", username="johndoe"),
+        MemberOut(user_id="user-2", username="janedoe"),
     ]
-
-
-@router.patch("/{community_id}/members/{user_id}/role", response_model=MemberOut)
-def update_member_role(community_id: str, user_id: str, body: RoleUpdate):
-    return MemberOut(user_id=user_id, username="janedoe", role=body.role)
 
 
 # --- Goals ---
@@ -103,6 +96,7 @@ def create_submission(community_id: str, body: SubmissionCreate):
         goal_id=body.goal_id,
         proof_url="https://s3.example.com/proof/submission-1.jpg",
         status="pending",
+        approvals_count=0,
         created_at="2025-03-20T10:00:00Z",
     )
 
@@ -117,6 +111,7 @@ def list_submissions(community_id: str):
             goal_id="goal-1",
             proof_url="https://s3.example.com/proof/submission-1.jpg",
             status="pending",
+            approvals_count=0,
             created_at="2025-03-20T10:00:00Z",
         ),
     ]
@@ -133,6 +128,7 @@ def list_pending_submissions(community_id: str):
             goal_id="goal-1",
             proof_url="https://s3.example.com/proof/submission-1.jpg",
             status="pending",
+            approvals_count=0,
             created_at="2025-03-20T10:00:00Z",
         ),
     ]
@@ -149,20 +145,6 @@ def get_submission(community_id: str, submission_id: str):
         goal_id="goal-1",
         proof_url="https://s3.example.com/proof/submission-1.jpg",
         status="pending",
+        approvals_count=0,
         created_at="2025-03-20T10:00:00Z",
     )
-
-
-# --- Messages ---
-
-
-@router.get("/{community_id}/messages", response_model=list[MessageOut])
-def list_messages(community_id: str, before: str | None = None, limit: int = 50):
-    return [
-        MessageOut(
-            id="msg-1",
-            user_id="user-1",
-            content="Great run today!",
-            created_at="2025-03-20T09:00:00Z",
-        ),
-    ]

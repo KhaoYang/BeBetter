@@ -12,7 +12,6 @@ def create_vote(submission_id: str, body: VoteCreate):
         user_id="user-2",
         submission_id=submission_id,
         vote=body.vote,
-        comment=body.comment,
         created_at="2025-03-20T12:00:00Z",
     )
 
@@ -25,7 +24,6 @@ def list_votes(submission_id: str):
             user_id="user-2",
             submission_id=submission_id,
             vote="approve",
-            comment="Looks great!",
             created_at="2025-03-20T12:00:00Z",
         ),
     ]
