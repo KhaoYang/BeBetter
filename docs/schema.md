@@ -1,17 +1,14 @@
-# BeBetter — MongoDB Schema (v1)
+# BeBetter — MongoDB Schema (v2)
 
-Proposed database schema covering all services. MongoDB collections, with field types, indexes, and relationships. Designed to satisfy R1–R17.
+Proposed database schema for the monolith. MongoDB collections, with field types, indexes, and relationships. Designed to satisfy R1–R14.
 
-## `users` (Auth Service)
+## `users` (Auth module)
 ```js
 {
   _id: ObjectId,
   username: String,        // unique, 3–30 chars
   email: String,           // unique, lowercased
   passwordHash: String,    // bcrypt
-  displayName: String,
-  bio: String,
-  avatarUrl: String,
   createdAt: Date,
   updatedAt: Date,
   lastLoginAt: Date
@@ -21,7 +18,7 @@ Proposed database schema covering all services. MongoDB collections, with field 
 
 ---
 
-## `communities` (Community Service)
+## `communities` (Community module)
 ```js
 {
   _id: ObjectId,
@@ -42,23 +39,22 @@ Proposed database schema covering all services. MongoDB collections, with field 
 
 ---
 
-## `memberships` (Community Service)
-Join table for users ↔ communities; also stores roles (R6).
+## `memberships` (Community module)
+Join table for users ↔ communities (R5).
 ```js
 {
   _id: ObjectId,
   userId: ObjectId,             // -> users
   communityId: ObjectId,        // -> communities
-  role: String,                 // "owner" | "moderator" | "member"
   joinedAt: Date
 }
 ```
-**Indexes:** `{ userId: 1, communityId: 1 } unique`, `{ communityId: 1, role: 1 }`
+**Indexes:** `{ userId: 1, communityId: 1 } unique`, `{ communityId: 1 }`
 
 ---
 
-## `goals` (Validation Service)
-A user's personal weekly goal within a community (R7).
+## `goals` (Validation module)
+A user's personal weekly goal within a community (R6).
 ```js
 {
   _id: ObjectId,
@@ -74,8 +70,8 @@ A user's personal weekly goal within a community (R7).
 
 ---
 
-## `submissions` (Validation Service)
-Proof submissions; metadata only — file lives in S3 (R8, R9).
+## `submissions` (Validation module)
+Proof submissions; metadata only — file lives in S3 (R7, R8).
 ```js
 {
   _id: ObjectId,
@@ -87,18 +83,16 @@ Proof submissions; metadata only — file lives in S3 (R8, R9).
   fileType: String,             // mime
   fileSize: Number,             // bytes, <= 20MB
   submittedAt: Date,
-  validationDeadline: Date,     // submittedAt + 48h
-  status: String,               // "pending" | "validated" | "rejected" | "expired"
-  approvalsCount: Number,
-  rejectionsCount: Number
+  status: String,               // "pending" | "validated"
+  approvalsCount: Number
 }
 ```
-**Indexes:** `{ userId: 1, communityId: 1, weekStart: 1 } unique`, `{ communityId: 1, status: 1 }`, `{ validationDeadline: 1 }`
+**Indexes:** `{ userId: 1, communityId: 1, weekStart: 1 } unique`, `{ communityId: 1, status: 1 }`
 
 ---
 
-## `votes` (Validation Service)
-Peer approve/reject votes (R10, R11, R12).
+## `votes` (Validation module)
+Peer approve/reject votes (R9, R10, R11).
 ```js
 {
   _id: ObjectId,
@@ -112,17 +106,15 @@ Peer approve/reject votes (R10, R11, R12).
 
 ---
 
-## `streaks` (Validation Service)
-One doc per (user, community) pair (R13, R14).
+## `streaks` (Validation module)
+One doc per (user, community) pair (R12, R13).
 ```js
 {
   _id: ObjectId,
   userId: ObjectId,
   communityId: ObjectId,
   currentStreak: Number,
-  longestStreak: Number,
   lastValidatedWeek: Date,
-  status: String,               // "active" | "paused"
   updatedAt: Date
 }
 ```
@@ -130,59 +122,24 @@ One doc per (user, community) pair (R13, R14).
 
 ---
 
-## `rewards` (Rewards Service)
-Cosmetic unlocks at milestones 4/8/12 (R15).
+## `comments` (Comments module)
+Text comments on a submission (R14).
 ```js
 {
   _id: ObjectId,
-  userId: ObjectId,
-  communityId: ObjectId,
-  type: String,                 // "badge" | "frame" | "title"
-  milestone: Number,            // 4, 8, 12
-  unlockedAt: Date,
-  sourceEventId: ObjectId       // for idempotency
-}
-```
-**Indexes:** `{ userId: 1, communityId: 1, milestone: 1 } unique`
-
----
-
-## `messages` (Chat Service)
-Community chat + DMs (R16).
-```js
-{
-  _id: ObjectId,
-  communityId: ObjectId | null, // null for DMs
-  senderId: ObjectId,
-  recipientId: ObjectId | null, // for DMs
+  submissionId: ObjectId,       // -> submissions
+  authorId: ObjectId,           // -> users
   body: String,
-  kind: String,                 // "user" | "system_reminder"
   createdAt: Date
 }
 ```
-**Indexes:** `{ communityId: 1, createdAt: -1 }`, `{ recipientId: 1, createdAt: -1 }`
-
----
-
-## `notifications` (Chat Service)
-Inactivity reminders (R17) and other in-app notifications.
-```js
-{
-  _id: ObjectId,
-  userId: ObjectId,
-  type: String,                 // "submission_reminder" | "vote_request" | ...
-  payload: Object,
-  read: Boolean,
-  createdAt: Date
-}
-```
-**Indexes:** `{ userId: 1, read: 1, createdAt: -1 }`
+**Indexes:** `{ submissionId: 1, createdAt: 1 }`, `{ authorId: 1 }`
 
 ---
 
 ## Notes for reviewers
-- Each service owns its collections; cross-service reads go through service APIs, not direct DB access.
+- Single Mongoose connection; modules read each other's collections directly via internal function calls, not HTTP.
 - `weekStart` is normalized to Monday 00:00 UTC so weekly uniqueness constraints work cleanly.
-- `submissions.status` is updated by a worker when `validationDeadline` passes or vote thresholds are met (R11).
-- Self-vote prevention (R12) is enforced in the Validation Service before insert; the unique index on votes prevents double-voting.
-- Reward idempotency is enforced via `sourceEventId` + the unique milestone index.
+- `submissions.status` flips to `validated` when `approvalsCount` reaches 2 (R10). No deadline worker; unvalidated weeks simply reset the streak (R13) when the next `weekStart` rolls over.
+- Self-vote prevention (R11) is enforced in app code before insert; the unique index on votes prevents double-voting.
+- Comments require community membership, enforced in app code before insert.
