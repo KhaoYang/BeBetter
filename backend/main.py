@@ -1,6 +1,19 @@
-def main():
-    print("Hello from backend!")
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from database import init_db
 
 
-if __name__ == "__main__":
-    main()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    yield
+
+
+app = FastAPI(title="BeBetter", lifespan=lifespan)
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
