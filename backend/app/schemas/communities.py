@@ -4,15 +4,16 @@ from pydantic import BaseModel
 class CommunityCreate(BaseModel):
     name: str
     description: str
-    goal_template: str
+    goal_template: str | None = None
 
 
 class CommunityOut(BaseModel):
     id: str
     name: str
     description: str
-    goal_template: str
+    goal_template: str | None = None
     member_count: int
+    owner_id: str
     created_at: str
 
 
@@ -36,7 +37,6 @@ class GoalOut(BaseModel):
 
 
 class SubmissionCreate(BaseModel):
-    goal_id: str
     notes: str | None = None
 
 
@@ -44,8 +44,9 @@ class SubmissionOut(BaseModel):
     id: str
     user_id: str
     community_id: str
-    goal_id: str
-    proof_url: str
+    filename: str
+    content_type: str
+    file_size: int
     status: str
     approvals_count: int
     created_at: str
