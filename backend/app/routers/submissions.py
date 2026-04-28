@@ -125,6 +125,22 @@ def create_vote(
     )
 
 
+@router.get("/{submission_id}", response_model=SubmissionOut)
+def get_submission(submission_id: str, session: Session = Depends(get_session)):
+    submission = _get_submission(session, submission_id)
+    return SubmissionOut(
+        id=submission.id,
+        user_id=submission.user_id,
+        community_id=submission.community_id,
+        filename=submission.filename,
+        content_type=submission.content_type,
+        file_size=submission.file_size,
+        status=submission.status,
+        approvals_count=submission.approvals_count,
+        created_at=submission.created_at.isoformat() + "Z",
+    )
+
+
 @router.get("/{submission_id}/votes", response_model=list[VoteOut])
 def list_votes(submission_id: str, session: Session = Depends(get_session)):
     votes = session.exec(select(Vote).where(Vote.submission_id == submission_id)).all()

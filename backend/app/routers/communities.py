@@ -227,5 +227,26 @@ def list_pending_submissions(community_id: str, session: Session = Depends(get_s
 @router.get(
     "/{community_id}/submissions/{submission_id}", response_model=SubmissionOut
 )
-def get_submission(community_id: str, submission_id: str):
-    raise HTTPException(status_code=501, detail="Use /api/submissions endpoint")
+def get_community_submission(
+    community_id: str,
+    submission_id: str,
+    session: Session = Depends(get_session),
+):
+    submission = session.exec(
+        select(Submission).where(
+            (Submission.id == submission_id) & (Submission.community_id == community_id)
+        )
+    ).first()
+    if not submission:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    return SubmissionOut(
+        id=submission.id,
+        user_id=submission.user_id,
+        community_id=submission.community_id,
+        filename=submission.filename,
+        content_type=submission.content_type,
+        file_size=submission.file_size,
+        status=submission.status,
+        approvals_count=submission.approvals_count,
+        created_at=submission.created_at.isoformat() + "Z",
+    )
