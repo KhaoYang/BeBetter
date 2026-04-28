@@ -60,3 +60,11 @@ class Vote(SQLModel, table=True):
     user_id: str = Field(index=True)
     vote: str
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Comment(SQLModel, table=True):
+    id: str = Field(default_factory=_new_id, primary_key=True)
+    submission_id: str = Field(index=True)
+    author_id: str = Field(index=True)
+    body: str
+    created_at: datetime = Field(default_factory=_utcnow)

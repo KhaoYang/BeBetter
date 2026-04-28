@@ -28,6 +28,7 @@ def _override_get_session():
 
 @pytest.fixture(name="client")
 def client_fixture():
+    SQLModel.metadata.drop_all(engine)
     SQLModel.metadata.create_all(engine)
     app.dependency_overrides[get_session] = _override_get_session
     with TestClient(app) as client:
