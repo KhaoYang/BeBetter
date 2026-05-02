@@ -10,10 +10,10 @@ type ToastProps = {
 export default function Toast({ message, onDismiss, duration = 3000 }: ToastProps) {
   useEffect(() => {
     if (!message) return;
-
     const timer = setTimeout(onDismiss, duration);
     return () => clearTimeout(timer);
-  }, [message, duration, onDismiss]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [message]);
 
   if (!message) return null;
 
