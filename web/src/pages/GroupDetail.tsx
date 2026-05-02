@@ -283,27 +283,26 @@ export default function GroupDetail() {
 
   useEffect(() => {
     if (!id) return;
-    loadData();
-  }, [id]);
-
-  async function loadData() {
-    setLoading(true);
-    try {
-      const [comm, mems, subs] = await Promise.all([
-        api.get<Community>(`/api/communities/${id}`),
-        api.get<Member[]>(`/api/communities/${id}/members`),
-        api.get<Submission[]>(`/api/communities/${id}/submissions`),
-      ]);
-      setCommunity(comm);
-      setMembers(mems);
-      setSubmissions([...subs].reverse());
-      setIsMember(mems.some((m) => m.user_id === user?.id));
-    } catch {
-      setToast('Failed to load group');
-    } finally {
-      setLoading(false);
+    async function loadData() {
+      setLoading(true);
+      try {
+        const [comm, mems, subs] = await Promise.all([
+          api.get<Community>(`/api/communities/${id}`),
+          api.get<Member[]>(`/api/communities/${id}/members`),
+          api.get<Submission[]>(`/api/communities/${id}/submissions`),
+        ]);
+        setCommunity(comm);
+        setMembers(mems);
+        setSubmissions([...subs].reverse());
+        setIsMember(mems.some((m) => m.user_id === user?.id));
+      } catch {
+        setToast('Failed to load group');
+      } finally {
+        setLoading(false);
+      }
     }
-  }
+    loadData();
+  }, [id, user?.id]);
 
   async function handleUpload(e: FormEvent) {
     e.preventDefault();

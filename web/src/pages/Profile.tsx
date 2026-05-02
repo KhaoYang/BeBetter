@@ -26,33 +26,32 @@ export default function Profile() {
 
   useEffect(() => {
     if (!user) return;
+    async function loadCommunities() {
+      setLoading(true);
+      try {
+        const all = await api.get<Community[]>('/api/communities/');
+        const joined: Community[] = [];
+        await Promise.all(
+          all.map(async (c) => {
+            try {
+              const members = await api.get<{ user_id: string }[]>(
+                `/api/communities/${c.id}/members`
+              );
+              if (members.some((m) => m.user_id === user?.id)) {
+                joined.push(c);
+              }
+            } catch {
+              // ignore individual failures
+            }
+          })
+        );
+        setJoinedCommunities(joined);
+      } finally {
+        setLoading(false);
+      }
+    }
     loadCommunities();
   }, [user]);
-
-  async function loadCommunities() {
-    setLoading(true);
-    try {
-      const all = await api.get<Community[]>('/api/communities/');
-      const joined: Community[] = [];
-      await Promise.all(
-        all.map(async (c) => {
-          try {
-            const members = await api.get<{ user_id: string }[]>(
-              `/api/communities/${c.id}/members`
-            );
-            if (members.some((m) => m.user_id === user?.id)) {
-              joined.push(c);
-            }
-          } catch {
-            // ignore individual failures
-          }
-        })
-      );
-      setJoinedCommunities(joined);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   function handleLogout() {
     logout();
